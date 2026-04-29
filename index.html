@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粉红爱心催眠</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 设置canvas尺寸
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // 标准爱心路径函数（更接近💗形状）
+        function drawHeart(x, y, size) {
+            const scale = size / 100;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            ctx.beginPath();
+            ctx.moveTo(0, 30);
+
+            // 左侧曲线
+            ctx.bezierCurveTo(-50, -20, -100, -10, -50, 40);
+            ctx.bezierCurveTo(-30, 60, 0, 80, 0, 80);
+
+            // 右侧曲线
+            ctx.bezierCurveTo(0, 80, 30, 60, 50, 40);
+            ctx.bezierCurveTo(100, -10, 50, -20, 0, 30);
+
+            ctx.closePath();
+            ctx.restore();
+        }
+
+        // 动画参数
+        let time = 0;
+        const hearts = [];
+        const maxHearts = 50;
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        // 初始化爱心数组
+        for (let i = 0; i < maxHearts; i++) {
+            hearts.push({
+                offset: i * 20,
+                size: 0
+            });
+        }
+
+        // 动画循环
+        function animate() {
+            // 更新canvas尺寸（响应式）
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // 背景渐变（暧昧灯光效果）
+            const gradient = ctx.createRadialGradient(
+                centerX, centerY, 0,
+                centerX, centerY, Math.max(canvas.width, canvas.height)
+            );
+
+            const hue1 = (time * 0.5) % 360;
+            const hue2 = (time * 0.5 + 60) % 360;
+
+            gradient.addColorStop(0, `hsla(${hue1}, 80%, 30%, 1)`);
+            gradient.addColorStop(0.5, `hsla(${hue2}, 70%, 20%, 0.8)`);
+            gradient.addColorStop(1, 'hsla(0, 0%, 0%, 1)');
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制爱心
+            hearts.forEach((heart, index) => {
+                heart.size = (time - heart.offset) * 3;
+
+                if (heart.size > 0) {
+                    const maxSize = Math.max(canvas.width, canvas.height) * 2.5;
+
+                    if (heart.size > maxSize) {
+                        heart.offset = time;
+                        heart.size = 0;
+                    } else {
+                        // 计算颜色（粉红色渐变）
+                        const progress = heart.size / maxSize;
+                        const hue = 330 + Math.sin(time * 0.02 + index) * 30;
+                        const lightness = 70 - progress * 40;
+                        const alpha = 1 - progress * 0.7;
+
+                        // 绘制爱心
+                        drawHeart(centerX, centerY, heart.size);
+
+                        // 创建渐变填充
+                        const heartGradient = ctx.createRadialGradient(
+                            centerX, centerY - heart.size * 0.3, 0,
+                            centerX, centerY, heart.size
+                        );
+                        heartGradient.addColorStop(0, `hsla(${hue}, 100%, ${lightness + 20}%, ${alpha})`);
+                        heartGradient.addColorStop(1, `hsla(${hue}, 80%, ${lightness}%, ${alpha * 0.5})`);
+
+                        ctx.fillStyle = heartGradient;
+                        ctx.fill();
+
+                        // 添加发光效果
+                        ctx.shadowBlur = 20 + Math.sin(time * 0.05 + index) * 10;
+                        ctx.shadowColor = `hsla(${hue}, 100%, 70%, ${alpha * 0.8})`;
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+            });
+
+            time += 1;
+            requestAnimationFrame(animate);
+        }
+
+        // 启动动画
+        animate();
+    </script>
+</body>
+</html>
